@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atlas-region-interface"
+version = "0.1.0"
+description = "Reconstruct smoothed atlas-label region surfaces and quantify adjacent-region interface areas from label NRRD files."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  { name = "Atlas Region Interface contributors" }
+]
+dependencies = [
+  "numpy",
+  "pandas",
+  "pynrrd",
+  "vtk",
+]
+
+[project.optional-dependencies]
+test = [
+  "pytest",
+]
+
+[project.scripts]
+atlas-region-interface = "atlas_region_interface.reconstruct_region_surface:main"
+
+[tool.setuptools.packages.find]
+include = ["atlas_region_interface*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
