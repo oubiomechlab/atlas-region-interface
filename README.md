@@ -4,9 +4,24 @@ Generic Python tools for reconstructing a smoothed surface from one
 or more labels in a multi-label NRRD file and summarizing adjacent-label
 interface information on that surface.
 
+## Requirements
+
+- Python >= 3.10
+- Runtime dependencies: `numpy`, `pandas`, `pynrrd`, `vtk`
+- Test dependency: `pytest`
+
+`vtk` is used for VTP/VTI mesh and image-grid output, and can be the largest
+dependency to install.
+
 ## Installation
 
-For local development:
+Install runtime dependencies and the CLI:
+
+```bash
+pip install -e .
+```
+
+For local development with test dependencies:
 
 ```bash
 pip install -e .[test]
@@ -36,6 +51,48 @@ The NRRD stem is used as the output subject directory.
 `--target-label` may be repeated; all labels are treated as one target mask
 before surface reconstruction. Adjacent regions are reported by numeric label ID.
 Use `--target-name` only to choose the output name for the target label set.
+
+## Command-Line Options
+
+Required input:
+
+- `--nrrd PATH`: input multi-label NRRD file.
+- `--target-label ID`: label ID to include in the target region. Repeat this
+  option to merge multiple labels into one target mask before reconstruction.
+
+Target naming:
+
+- `--target-name NAME`: output name for the target label set. If omitted, a name
+  is built from the selected label IDs, such as `label_101_label_103`.
+
+Output location:
+
+- `--output-dir DIR`: output root directory. Defaults to `output`. The input
+  NRRD stem is used as the output ID below this directory.
+
+Reconstruction parameters:
+
+- `--margin-mm VALUE`: crop margin around the target region in millimeters.
+  Defaults to `5.0`.
+- `--h-iso VALUE`: isotropic grid spacing in millimeters for reconstruction.
+  Defaults to `min(input spacing)`.
+- `--sigma-mm VALUE`: Gaussian smoothing sigma in millimeters. Defaults to
+  `min(input spacing)`. Use `0.0` to disable smoothing.
+- `--include-background`: include image-internal label `0` as an adjacent-region
+  candidate named `Background`. By default, label `0` is excluded.
+
+Optional outputs:
+
+- `--write-membership-grid`: write the target membership probability field as a
+  VTI image grid for visualization.
+- `--no-write-metadata`: skip per-target metadata JSON outputs.
+- `--no-write-manifest`: skip `manifest.csv`.
+- `--no-write-combined-contact`: skip the combined interface-area CSV
+  `contact_area.csv`; per-target CSV files are still written.
+
+General:
+
+- `-h`, `--help`: show the CLI help message.
 
 ## Outputs
 

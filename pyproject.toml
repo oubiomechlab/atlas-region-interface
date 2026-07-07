@@ -9,7 +9,24 @@ description = "Reconstruct smoothed atlas-label region surfaces and quantify adj
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
-  { name = "Atlas Region Interface contributors" }
+  { name = "Tomohiro Otani" }
+]
+keywords = [
+  "atlas",
+  "segmentation",
+  "surface-reconstruction",
+  "medical-imaging",
+  "nrrd",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+  "Topic :: Scientific/Engineering :: Image Processing",
 ]
 dependencies = [
   "numpy",
@@ -22,6 +39,11 @@ dependencies = [
 test = [
   "pytest",
 ]
+
+[project.urls]
+Homepage = "https://github.com/oubiomechlab/atlas-region-interface"
+Repository = "https://github.com/oubiomechlab/atlas-region-interface"
+Issues = "https://github.com/oubiomechlab/atlas-region-interface/issues"
 
 [project.scripts]
 atlas-region-interface = "atlas_region_interface.reconstruct_region_surface:main"
