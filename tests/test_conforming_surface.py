@@ -12,7 +12,7 @@ from atlas_region_interface.conforming_surface.reconstruction import (
     reconstruct_conforming_argmax_patches_from_surface_probabilities,
 )
 from atlas_region_interface.core.geometry import triangle_cell_centers_and_areas
-from atlas_region_interface.core.vtk_export import polydata_from_triangles
+from atlas_region_interface.io.vtk_io import polydata_from_triangles
 
 
 @dataclass(frozen=True)

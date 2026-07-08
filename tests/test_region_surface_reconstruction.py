@@ -1,13 +1,13 @@
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 
 import nrrd
 import numpy as np
-import pandas as pd
 
 from atlas_region_interface.core.region_target import RegionTarget
-from atlas_region_interface.core.surface_stats import summarize_adjacent_contact
+from atlas_region_interface.conforming_surface.surface_stats import summarize_adjacent_contact
 from atlas_region_interface.surface_reconstruction.reconstruction import reconstruct_region_surface_from_labels
 from atlas_region_interface.workflows.region_reconstruction import reconstruct_nrrd_region_surfaces
 
@@ -18,6 +18,11 @@ def _synthetic_multilabel_region() -> np.ndarray:
     data[3:5, 2:5, 2:5] = 4
     data[5, 2:5, 2:5] = 3
     return data
+
+
+def _read_csv_rows(path: Path) -> list[dict[str, str]]:
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
 
 
 def test_region_target_merges_non_primary_labels() -> None:
@@ -79,17 +84,17 @@ def test_reconstruct_nrrd_region_surfaces_uses_nrrd_stem_as_output_id(tmp_path: 
         write_membership_grid=False,
     )
 
-    assert manifest.loc[0, "Status"] == "ok"
+    assert manifest[0]["Status"] == "ok"
     subject_dir = tmp_path / "output" / "sample_labels" / "region_surface_membership"
     assert (subject_dir / "region_001_combined_region_interface_surface.vtp").exists()
     assert not (subject_dir / "region_001_combined_region_interface_boundary_edges.vtp").exists()
     assert not (subject_dir / "region_001_combined_region_interface_boundary_edges.csv").exists()
     assert not (subject_dir / "region_001_combined_region_surface.vtp").exists()
     assert not (subject_dir / "contact_area.csv").exists()
-    interface = pd.read_csv(subject_dir / "interface_area.csv")
-    assert set(interface["adjacent_label"].astype(int)) == {2, 3}
-    assert "area_conforming_argmax_mm2" in interface.columns
-    assert "area_membership_surface_mm2" in interface.columns
+    interface = _read_csv_rows(subject_dir / "interface_area.csv")
+    assert {int(row["adjacent_label"]) for row in interface} == {2, 3}
+    assert "area_conforming_argmax_mm2" in interface[0]
+    assert "area_membership_surface_mm2" in interface[0]
 
 
 def test_reconstruct_nrrd_region_surfaces_writes_cell_debug_outputs_when_requested(tmp_path: Path) -> None:
@@ -115,8 +120,8 @@ def test_reconstruct_nrrd_region_surfaces_writes_cell_debug_outputs_when_request
 
     subject_dir = tmp_path / "output" / "sample_labels" / "region_surface_membership"
     assert (subject_dir / "region_001_combined_region_surface.vtp").exists()
-    contact = pd.read_csv(subject_dir / "contact_area.csv")
-    assert set(contact["adjacent_label"].astype(int)) == {2, 3}
+    contact = _read_csv_rows(subject_dir / "contact_area.csv")
+    assert {int(row["adjacent_label"]) for row in contact} == {2, 3}
 
 
 def test_reconstruct_nrrd_region_surfaces_writes_boundary_debug_outputs_when_requested(tmp_path: Path) -> None:

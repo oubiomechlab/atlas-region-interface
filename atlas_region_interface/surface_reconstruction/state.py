@@ -9,8 +9,8 @@ from atlas_region_interface.core.membership import (
     compute_vertex_adjacent_labels,
     sample_membership_fields_at_points,
 )
-from atlas_region_interface.core.surface_arrays import cell_int_values
-from atlas_region_interface.core.vtk_export import polydata_triangle_arrays
+from atlas_region_interface.io.vtk_arrays import cell_int_values
+from atlas_region_interface.io.vtk_io import polydata_triangle_arrays
 
 
 @dataclass(frozen=True)

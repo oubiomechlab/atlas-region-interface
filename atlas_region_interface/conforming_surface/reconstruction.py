@@ -8,20 +8,20 @@ from atlas_region_interface.conforming_surface.clipping import (
     dominance_polygon_for_label_with_sources,
     triangulate_convex_patch_polygon_points,
 )
-from atlas_region_interface.core.surface_arrays import (
+from atlas_region_interface.io.vtk_arrays import (
     append_double_cell_array,
     append_int_cell_array,
     append_string_cell_array,
 )
-from atlas_region_interface.core.surface_stats import (
+from atlas_region_interface.conforming_surface.surface_stats import (
     compare_conforming_argmax_contact,
     summarize_contact_from_arrays,
 )
-from atlas_region_interface.core.topology import (
+from atlas_region_interface.conforming_surface.topology import (
     boundary_edges_from_faces,
     polydata_from_boundary_edges,
 )
-from atlas_region_interface.core.vtk_export import polydata_from_triangles
+from atlas_region_interface.io.vtk_io import polydata_from_triangles
 
 
 def conforming_patch_point_key(point: dict[str, object], face_idx: int) -> tuple[object, ...]:

@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 
 from atlas_region_interface.core.region_target import RegionTarget
+from atlas_region_interface.io.csv_io import write_dict_rows_csv
 from atlas_region_interface.io.nrrd_io import load_nrrd_file
 from atlas_region_interface.outputs.region_outputs import (
     BACKGROUND_LABEL,
@@ -66,7 +66,7 @@ def reconstruct_nrrd_region_surfaces(
     write_cell_debug: bool = False,
     write_boundary_debug: bool = False,
     write_combined_contact: bool = True,
-) -> pd.DataFrame:
+) -> list[dict[str, object]]:
     data, spacing, resolved_nrrd_path = load_nrrd_file(nrrd_path)
     effective_subject_id = resolved_nrrd_path.stem
     effective_h_iso = float(h_iso) if h_iso is not None else float(min(spacing))
@@ -118,15 +118,14 @@ def reconstruct_nrrd_region_surfaces(
         all_cell_contact_rows.extend(output.cell_contact_rows)
         rows.append(output.manifest_row)
 
-    manifest = pd.DataFrame(rows)
     manifest_path = subject_dir / "manifest.csv"
     if write_manifest:
-        manifest.to_csv(manifest_path, index=False)
+        write_dict_rows_csv(manifest_path, rows)
     if write_combined_interface and all_interface_rows:
-        pd.DataFrame(all_interface_rows).to_csv(subject_dir / "interface_area.csv", index=False)
+        write_dict_rows_csv(subject_dir / "interface_area.csv", all_interface_rows)
     if write_cell_debug and write_combined_contact and all_cell_contact_rows:
-        pd.DataFrame(all_cell_contact_rows).to_csv(subject_dir / "contact_area.csv", index=False)
-    print(f"{effective_subject_id}: reconstructed {len(manifest)} region rows")
+        write_dict_rows_csv(subject_dir / "contact_area.csv", all_cell_contact_rows)
+    print(f"{effective_subject_id}: reconstructed {len(rows)} region rows")
     if write_manifest:
         print(f"{effective_subject_id}: wrote manifest -> {manifest_path}")
-    return manifest
+    return rows

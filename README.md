@@ -7,7 +7,7 @@ conforming adjacent-label interface patches.
 ## Requirements
 
 - Python >= 3.10
-- Runtime dependencies: `numpy`, `pandas`, `pynrrd`, `vtk`
+- Runtime dependencies: `numpy`, `pynrrd`, `vtk`
 - Test dependency: `pytest`
 
 `vtk` is used for VTP/VTI mesh and image-grid output, and can be the largest

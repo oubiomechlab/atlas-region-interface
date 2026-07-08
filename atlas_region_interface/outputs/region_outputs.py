@@ -5,8 +5,6 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-import pandas as pd
-
 from atlas_region_interface.conforming_surface.interface_probabilities import (
     interface_vertex_probabilities_from_cache,
 )
@@ -14,8 +12,9 @@ from atlas_region_interface.conforming_surface.reconstruction import (
     reconstruct_conforming_argmax_patches_from_surface_probabilities,
 )
 from atlas_region_interface.core.region_target import RegionTarget
-from atlas_region_interface.core.surface_stats import summarize_adjacent_contact
-from atlas_region_interface.core.vtk_export import write_polydata_vtp, write_scalar_image_vti
+from atlas_region_interface.conforming_surface.surface_stats import summarize_adjacent_contact
+from atlas_region_interface.io.vtk_io import write_polydata_vtp, write_scalar_image_vti
+from atlas_region_interface.io.csv_io import write_dict_rows_csv
 
 
 BACKGROUND_LABEL = 0
@@ -330,8 +329,8 @@ def write_region_target_outputs(
     write_polydata_vtp(interface_polydata, paths.interface_surface)
     if write_boundary_debug:
         write_polydata_vtp(boundary_polydata, paths.interface_boundary_vtp)
-        pd.DataFrame(boundary_rows).to_csv(paths.interface_boundary_csv, index=False)
-    pd.DataFrame(rows).to_csv(paths.interface_area, index=False)
+        write_dict_rows_csv(paths.interface_boundary_csv, boundary_rows)
+    write_dict_rows_csv(paths.interface_area, rows)
 
     if write_cell_debug:
         write_polydata_vtp(surface_result.polydata, paths.membership_surface)
@@ -344,7 +343,7 @@ def write_region_target_outputs(
             scalar_name="p_region",
         )
     if write_cell_debug:
-        pd.DataFrame(cell_rows).to_csv(paths.cell_contact, index=False)
+        write_dict_rows_csv(paths.cell_contact, cell_rows)
 
     if write_metadata:
         with paths.metadata.open("w", encoding="utf-8") as f:

@@ -11,10 +11,10 @@ from atlas_region_interface.core.geometry import (
     nearest_sample_iso_points,
 )
 from atlas_region_interface.core.membership import build_membership_fields
-from atlas_region_interface.core.surface_annotation import assign_adjacent_labels_to_surface
-from atlas_region_interface.core.surface_cache import SurfaceReconstructionCache, build_surface_reconstruction_cache
+from atlas_region_interface.surface_reconstruction.annotation import assign_adjacent_labels_to_surface
+from atlas_region_interface.surface_reconstruction.state import SurfaceReconstructionCache, build_surface_reconstruction_cache
 from atlas_region_interface.core.region_target import RegionTarget
-from atlas_region_interface.core.vtk_export import extract_membership_surface
+from atlas_region_interface.io.vtk_io import extract_membership_surface
 
 
 @dataclass(frozen=True)
