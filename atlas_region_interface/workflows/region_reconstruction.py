@@ -64,6 +64,7 @@ def reconstruct_nrrd_region_surfaces(
     write_manifest: bool = True,
     write_combined_interface: bool = True,
     write_cell_debug: bool = False,
+    write_boundary_debug: bool = False,
     write_combined_contact: bool = True,
 ) -> pd.DataFrame:
     data, spacing, resolved_nrrd_path = load_nrrd_file(nrrd_path)
@@ -111,6 +112,7 @@ def reconstruct_nrrd_region_surfaces(
             write_metadata=write_metadata,
             write_membership_grid=write_membership_grid,
             write_cell_debug=write_cell_debug,
+            write_boundary_debug=write_boundary_debug,
         )
         all_interface_rows.extend(output.interface_rows)
         all_cell_contact_rows.extend(output.cell_contact_rows)

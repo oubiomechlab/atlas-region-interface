@@ -95,29 +95,6 @@ def extract_membership_surface(
     return polydata_from_triangles(vertices, faces)
 
 
-def polydata_with_point_data_arrays(polydata, arrays: dict[str, np.ndarray]):
-    """Return a copy of polydata with additional scalar point arrays."""
-    import vtk  # type: ignore
-
-    out = vtk.vtkPolyData()
-    out.DeepCopy(polydata)
-    point_data = out.GetPointData()
-    point_count = out.GetNumberOfPoints()
-    for name, values in arrays.items():
-        values_array = np.asarray(values, dtype=np.float64)
-        if values_array.shape != (point_count,):
-            raise ValueError(f"{name} point data shape {values_array.shape} does not match point count {point_count}")
-        existing = point_data.GetArray(name)
-        if existing is not None:
-            point_data.RemoveArray(name)
-        array = vtk.vtkDoubleArray()
-        array.SetName(str(name))
-        for value in values_array:
-            array.InsertNextValue(float(value))
-        point_data.AddArray(array)
-    return out
-
-
 def write_polydata_vtp(
     polydata,
     path: Path,

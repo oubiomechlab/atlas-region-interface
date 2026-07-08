@@ -175,6 +175,7 @@ def metadata_payload(
     include_background: bool,
     write_membership_grid: bool,
     write_cell_debug: bool,
+    write_boundary_debug: bool,
     interface_summary: dict[str, object],
 ) -> dict[str, object]:
     return {
@@ -202,8 +203,8 @@ def metadata_payload(
         "surface_level": 0.5,
         "interface_surface_file": paths.interface_surface.name,
         "interface_area_file": paths.interface_area.name,
-        "interface_boundary_edges_csv_file": paths.interface_boundary_csv.name,
-        "interface_boundary_edges_vtp_file": paths.interface_boundary_vtp.name,
+        "interface_boundary_edges_csv_file": paths.interface_boundary_csv.name if write_boundary_debug else None,
+        "interface_boundary_edges_vtp_file": paths.interface_boundary_vtp.name if write_boundary_debug else None,
         "membership_surface_file": paths.membership_surface.name if write_cell_debug else None,
         "cell_contact_area_file": paths.cell_contact.name if write_cell_debug else None,
         "membership_grid_file": paths.membership_grid.name if write_membership_grid else None,
@@ -232,6 +233,7 @@ def ok_manifest_row(
     write_metadata: bool,
     write_membership_grid: bool,
     write_cell_debug: bool,
+    write_boundary_debug: bool,
 ) -> dict[str, object]:
     return {
         "SubjectID": subject_id,
@@ -251,8 +253,8 @@ def ok_manifest_row(
         "NumTriangles": int(surface_result.polydata.GetNumberOfCells()),
         "InterfaceSurfaceFile": paths.interface_surface.name,
         "InterfaceAreaFile": paths.interface_area.name,
-        "InterfaceBoundaryEdgesFile": paths.interface_boundary_vtp.name,
-        "InterfaceBoundaryEdgesCsvFile": paths.interface_boundary_csv.name,
+        "InterfaceBoundaryEdgesFile": paths.interface_boundary_vtp.name if write_boundary_debug else "",
+        "InterfaceBoundaryEdgesCsvFile": paths.interface_boundary_csv.name if write_boundary_debug else "",
         "SurfaceFile": paths.membership_surface.name if write_cell_debug else "",
         "ContactAreaFile": paths.cell_contact.name if write_cell_debug else "",
         "MetadataFile": paths.metadata.name if write_metadata else "",
@@ -276,6 +278,7 @@ def write_region_target_outputs(
     write_metadata: bool,
     write_membership_grid: bool,
     write_cell_debug: bool,
+    write_boundary_debug: bool,
 ) -> RegionOutputResult:
     cell_rows = cell_contact_rows(
         subject_id=subject_id,
@@ -325,8 +328,9 @@ def write_region_target_outputs(
     )
 
     write_polydata_vtp(interface_polydata, paths.interface_surface)
-    write_polydata_vtp(boundary_polydata, paths.interface_boundary_vtp)
-    pd.DataFrame(boundary_rows).to_csv(paths.interface_boundary_csv, index=False)
+    if write_boundary_debug:
+        write_polydata_vtp(boundary_polydata, paths.interface_boundary_vtp)
+        pd.DataFrame(boundary_rows).to_csv(paths.interface_boundary_csv, index=False)
     pd.DataFrame(rows).to_csv(paths.interface_area, index=False)
 
     if write_cell_debug:
@@ -358,6 +362,7 @@ def write_region_target_outputs(
                     include_background=include_background,
                     write_membership_grid=write_membership_grid,
                     write_cell_debug=write_cell_debug,
+                    write_boundary_debug=write_boundary_debug,
                     interface_summary=interface_summary,
                 ),
                 f,
@@ -379,11 +384,8 @@ def write_region_target_outputs(
             write_metadata=write_metadata,
             write_membership_grid=write_membership_grid,
             write_cell_debug=write_cell_debug,
+            write_boundary_debug=write_boundary_debug,
         ),
         interface_rows=rows,
         cell_contact_rows=cell_rows,
     )
-
-
-# Backward-compatible alias for callers that imported the old helper directly.
-contact_rows = cell_contact_rows

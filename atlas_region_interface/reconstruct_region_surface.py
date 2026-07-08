@@ -84,6 +84,11 @@ def parse_args() -> argparse.Namespace:
         help="Write centroid/cell-based debug outputs, including the raw membership surface and contact_area.csv.",
     )
     parser.add_argument(
+        "--write-boundary-debug",
+        action="store_true",
+        help="Write interface boundary-edge VTP/CSV debug outputs.",
+    )
+    parser.add_argument(
         "--no-write-combined-contact",
         dest="write_combined_contact",
         action="store_false",
@@ -112,6 +117,7 @@ def main() -> None:
         write_manifest=args.write_manifest,
         write_combined_interface=args.write_combined_interface,
         write_cell_debug=args.write_cell_debug,
+        write_boundary_debug=args.write_boundary_debug,
         write_combined_contact=args.write_combined_contact,
     )
 

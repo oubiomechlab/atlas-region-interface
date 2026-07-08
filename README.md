@@ -91,6 +91,8 @@ Optional outputs:
   CSV `interface_area.csv`; per-target interface CSV files are still written.
 - `--write-cell-debug`: write centroid/cell-based debug outputs from the
   intermediate membership surface, including `contact_area.csv`.
+- `--write-boundary-debug`: write interface boundary-edge VTP/CSV files for
+  inspecting patch boundaries.
 - `--no-write-combined-contact`: deprecated debug option. When
   `--write-cell-debug` is used, skip the combined cell-based `contact_area.csv`.
 
@@ -106,8 +108,6 @@ Outputs are written under:
 output/<InputNrrdStem>/region_surface_membership/
   region_<ID>_<Name>_interface_surface.vtp
   region_<ID>_<Name>_interface_area.csv
-  region_<ID>_<Name>_interface_boundary_edges.vtp
-  region_<ID>_<Name>_interface_boundary_edges.csv
   region_<ID>_<Name>_metadata.json
   interface_area.csv
   manifest.csv
@@ -133,6 +133,15 @@ output/<InputNrrdStem>/region_surface_membership/
 
 These debug files use centroid/cell-based adjacent-label assignment on the
 unsplit membership surface.
+
+With `--write-boundary-debug`, interface boundary-edge debug files are also
+written:
+
+```text
+output/<InputNrrdStem>/region_surface_membership/
+  region_<ID>_<Name>_interface_boundary_edges.vtp
+  region_<ID>_<Name>_interface_boundary_edges.csv
+```
 
 ## Python API
 

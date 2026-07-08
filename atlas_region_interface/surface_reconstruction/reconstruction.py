@@ -33,11 +33,6 @@ class SurfaceReconstructionResult:
     polydata: object
     surface_cache: SurfaceReconstructionCache
 
-    @property
-    def p_ventricle(self) -> np.ndarray:
-        """Backward-compatible alias for older ventricle-specific callers."""
-        return self.p_target
-
 
 def apply_label_merge(data: np.ndarray, label_merge: tuple[tuple[int, int], ...]) -> np.ndarray:
     """Return a copy with requested labels remapped into target labels."""
