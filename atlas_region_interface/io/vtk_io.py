@@ -71,6 +71,82 @@ def transformed_polydata_points(polydata, coordinate_transform: CoordinateTransf
     return out
 
 
+def polydata_with_point_data_arrays(polydata, arrays: dict[str, np.ndarray]):
+    """Return a copy of polydata with additional scalar point arrays."""
+    import vtk  # type: ignore
+
+    out = vtk.vtkPolyData()
+    out.DeepCopy(polydata)
+    point_data = out.GetPointData()
+    point_count = out.GetNumberOfPoints()
+    for name, values in arrays.items():
+        values_array = np.asarray(values, dtype=np.float64)
+        if values_array.shape != (point_count,):
+            raise ValueError(f"{name} point data shape {values_array.shape} does not match point count {point_count}")
+        existing = point_data.GetArray(name)
+        if existing is not None:
+            point_data.RemoveArray(name)
+        array = vtk.vtkDoubleArray()
+        array.SetName(str(name))
+        for value in values_array:
+            array.InsertNextValue(float(value))
+        point_data.AddArray(array)
+    return out
+
+
+def coordinate_transform_from_nrrd_header(
+    header: dict,
+    spacing: tuple[float, float, float],
+) -> tuple[CoordinateTransform | None, dict[str, object]]:
+    """Return the local index-spacing to NRRD physical-space transform."""
+    space_directions = header.get("space directions")
+    if space_directions is None:
+        return None, {
+            "kind": "local_index_spacing",
+            "space": header.get("space"),
+            "reason": "missing_space_directions",
+        }
+
+    directions = np.asarray(space_directions, dtype=np.float64)
+    spacing_arr = np.asarray(spacing, dtype=np.float64)
+    if directions.shape != (3, 3) or spacing_arr.shape != (3,):
+        raise ValueError(f"Unsupported NRRD space directions shape for VTP export: {directions.shape}")
+    if not np.all(np.isfinite(directions)) or not np.all(np.isfinite(spacing_arr)):
+        raise ValueError("NRRD space directions and spacing must be finite for VTP export")
+    if np.any(spacing_arr <= 0.0):
+        raise ValueError(f"Spacing must be positive for VTP export: {tuple(spacing_arr)}")
+
+    origin = np.asarray(header.get("space origin", np.zeros(3)), dtype=np.float64)
+    if origin.shape != (3,) or not np.all(np.isfinite(origin)):
+        raise ValueError(f"Unsupported NRRD space origin for VTP export: {origin}")
+
+    matrix = directions / spacing_arr[:, np.newaxis]
+    metadata = {
+        "kind": "nrrd_physical_space",
+        "space": header.get("space"),
+        "space_directions": directions.tolist(),
+        "space_origin": origin.tolist(),
+        "pseudo_to_physical_matrix": matrix.tolist(),
+    }
+    return (matrix, origin), metadata
+
+
+def coordinate_transform_from_nrrd_file(
+    nrrd_path: Path,
+    spacing: tuple[float, float, float],
+) -> tuple[CoordinateTransform | None, dict[str, object]]:
+    """Return the VTP coordinate transform recorded by an input NRRD file."""
+    if not nrrd_path.exists():
+        return None, {
+            "kind": "local_index_spacing",
+            "reason": "nrrd_header_unavailable",
+        }
+
+    import nrrd
+
+    return coordinate_transform_from_nrrd_header(nrrd.read_header(str(nrrd_path)), spacing)
+
+
 def extract_membership_surface(
     p_target: np.ndarray,
     *,

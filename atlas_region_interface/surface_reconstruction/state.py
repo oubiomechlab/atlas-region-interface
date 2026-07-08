@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -87,3 +88,46 @@ def build_surface_reconstruction_cache(
         face_adjacent_label_raw=cell_int_values(polydata, "adjacent_label"),
         face_adjacent_probability_raw=np.asarray(_cell_double_values(polydata, "adjacent_probability"), dtype=np.float32),
     )
+
+
+def save_surface_reconstruction_cache_npz(cache: SurfaceReconstructionCache, path: Path) -> None:
+    """Write a surface reconstruction cache as a compressed NPZ file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        path,
+        vertices=cache.vertices,
+        faces=cache.faces,
+        face_centroids=cache.face_centroids,
+        face_area=cache.face_area,
+        label_ids_raw=cache.label_ids_raw,
+        p_vertex_raw=cache.p_vertex_raw,
+        p_target_vertex=cache.p_target_vertex,
+        vertex_adjacent_label_raw=cache.vertex_adjacent_label_raw,
+        vertex_adjacent_probability_raw=cache.vertex_adjacent_probability_raw,
+        face_adjacent_label_raw=cache.face_adjacent_label_raw,
+        face_adjacent_probability_raw=cache.face_adjacent_probability_raw,
+    )
+
+
+def load_surface_reconstruction_cache_npz(path: Path) -> SurfaceReconstructionCache:
+    """Load a surface reconstruction cache from NPZ.
+
+    Older ventricle-surface caches stored the target probability column as
+    ``p_ventricle_vertex``. Keep accepting that key so downstream wrappers can
+    read existing paper outputs while using the generic cache type.
+    """
+    with np.load(path) as data:
+        p_target_key = "p_target_vertex" if "p_target_vertex" in data.files else "p_ventricle_vertex"
+        return SurfaceReconstructionCache(
+            vertices=np.asarray(data["vertices"], dtype=np.float64),
+            faces=np.asarray(data["faces"], dtype=np.int64),
+            face_centroids=np.asarray(data["face_centroids"], dtype=np.float64),
+            face_area=np.asarray(data["face_area"], dtype=np.float64),
+            label_ids_raw=np.asarray(data["label_ids_raw"], dtype=np.int32),
+            p_vertex_raw=np.asarray(data["p_vertex_raw"], dtype=np.float32),
+            p_target_vertex=np.asarray(data[p_target_key], dtype=np.float32),
+            vertex_adjacent_label_raw=np.asarray(data["vertex_adjacent_label_raw"], dtype=np.int32),
+            vertex_adjacent_probability_raw=np.asarray(data["vertex_adjacent_probability_raw"], dtype=np.float32),
+            face_adjacent_label_raw=np.asarray(data["face_adjacent_label_raw"], dtype=np.int32),
+            face_adjacent_probability_raw=np.asarray(data["face_adjacent_probability_raw"], dtype=np.float32),
+        )
