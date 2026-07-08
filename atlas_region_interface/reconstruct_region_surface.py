@@ -72,11 +72,23 @@ def parse_args() -> argparse.Namespace:
         help="Skip manifest.csv output.",
     )
     parser.add_argument(
+        "--no-write-combined-interface",
+        dest="write_combined_interface",
+        action="store_false",
+        default=True,
+        help="Skip combined conforming interface-area CSV output (interface_area.csv).",
+    )
+    parser.add_argument(
+        "--write-cell-debug",
+        action="store_true",
+        help="Write centroid/cell-based debug outputs, including the raw membership surface and contact_area.csv.",
+    )
+    parser.add_argument(
         "--no-write-combined-contact",
         dest="write_combined_contact",
         action="store_false",
         default=True,
-        help="Skip combined interface-area CSV output (contact_area.csv).",
+        help="Deprecated debug option: when --write-cell-debug is used, skip combined cell contact_area.csv.",
     )
     return parser.parse_args()
 
@@ -98,6 +110,8 @@ def main() -> None:
         write_membership_grid=args.write_membership_grid,
         write_metadata=args.write_metadata,
         write_manifest=args.write_manifest,
+        write_combined_interface=args.write_combined_interface,
+        write_cell_debug=args.write_cell_debug,
         write_combined_contact=args.write_combined_contact,
     )
 

@@ -81,6 +81,38 @@ def test_reconstruct_nrrd_region_surfaces_uses_nrrd_stem_as_output_id(tmp_path: 
 
     assert manifest.loc[0, "Status"] == "ok"
     subject_dir = tmp_path / "output" / "sample_labels" / "region_surface_membership"
+    assert (subject_dir / "region_001_combined_region_interface_surface.vtp").exists()
+    assert (subject_dir / "region_001_combined_region_interface_boundary_edges.vtp").exists()
+    assert not (subject_dir / "region_001_combined_region_surface.vtp").exists()
+    assert not (subject_dir / "contact_area.csv").exists()
+    interface = pd.read_csv(subject_dir / "interface_area.csv")
+    assert set(interface["adjacent_label"].astype(int)) == {2, 3}
+    assert "area_conforming_argmax_mm2" in interface.columns
+    assert "area_membership_surface_mm2" in interface.columns
+
+
+def test_reconstruct_nrrd_region_surfaces_writes_cell_debug_outputs_when_requested(tmp_path: Path) -> None:
+    nrrd_path = tmp_path / "sample_labels.nrrd"
+    nrrd.write(
+        str(nrrd_path),
+        _synthetic_multilabel_region(),
+        header={"spacings": [1.0, 1.0, 1.0]},
+    )
+
+    reconstruct_nrrd_region_surfaces(
+        nrrd_path,
+        targets=[RegionTarget(name="combined_region", labels=(1, 4))],
+        label_to_name={1: "Region_A", 2: "Tissue_B", 3: "Tissue_C", 4: "Region_B"},
+        output_dir=tmp_path / "output",
+        margin_mm=1.0,
+        h_iso=1.0,
+        sigma_mm=0.0,
+        include_background=False,
+        write_membership_grid=False,
+        write_cell_debug=True,
+    )
+
+    subject_dir = tmp_path / "output" / "sample_labels" / "region_surface_membership"
     assert (subject_dir / "region_001_combined_region_surface.vtp").exists()
     contact = pd.read_csv(subject_dir / "contact_area.csv")
     assert set(contact["adjacent_label"].astype(int)) == {2, 3}

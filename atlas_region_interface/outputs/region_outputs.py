@@ -7,6 +7,12 @@ from pathlib import Path
 
 import pandas as pd
 
+from atlas_region_interface.conforming_surface.interface_probabilities import (
+    interface_vertex_probabilities_from_cache,
+)
+from atlas_region_interface.conforming_surface.reconstruction import (
+    reconstruct_conforming_argmax_patches_from_surface_probabilities,
+)
 from atlas_region_interface.core.region_target import RegionTarget
 from atlas_region_interface.core.surface_stats import summarize_adjacent_contact
 from atlas_region_interface.core.vtk_export import write_polydata_vtp, write_scalar_image_vti
@@ -18,8 +24,12 @@ BACKGROUND_NAME = "Background"
 
 @dataclass(frozen=True)
 class RegionOutputPaths:
-    surface: Path
-    contact: Path
+    interface_surface: Path
+    interface_area: Path
+    interface_boundary_csv: Path
+    interface_boundary_vtp: Path
+    membership_surface: Path
+    cell_contact: Path
     metadata: Path
     membership_grid: Path
 
@@ -27,7 +37,8 @@ class RegionOutputPaths:
 @dataclass(frozen=True)
 class RegionOutputResult:
     manifest_row: dict[str, object]
-    contact_rows: list[dict[str, object]]
+    interface_rows: list[dict[str, object]]
+    cell_contact_rows: list[dict[str, object]]
 
 
 def safe_region_name(name: str) -> str:
@@ -39,8 +50,12 @@ def safe_region_name(name: str) -> str:
 def region_output_paths(subject_dir: Path, target: RegionTarget) -> RegionOutputPaths:
     prefix = f"region_{int(target.primary_label):03d}_{safe_region_name(target.name)}"
     return RegionOutputPaths(
-        surface=subject_dir / f"{prefix}_surface.vtp",
-        contact=subject_dir / f"{prefix}_contact_area.csv",
+        interface_surface=subject_dir / f"{prefix}_interface_surface.vtp",
+        interface_area=subject_dir / f"{prefix}_interface_area.csv",
+        interface_boundary_csv=subject_dir / f"{prefix}_interface_boundary_edges.csv",
+        interface_boundary_vtp=subject_dir / f"{prefix}_interface_boundary_edges.vtp",
+        membership_surface=subject_dir / f"{prefix}_surface.vtp",
+        cell_contact=subject_dir / f"{prefix}_contact_area.csv",
         metadata=subject_dir / f"{prefix}_metadata.json",
         membership_grid=subject_dir / f"{prefix}_p_region.vti",
     )
@@ -50,7 +65,7 @@ def bbox_tuple(mins, maxs) -> tuple[tuple[int, int], tuple[int, int], tuple[int,
     return tuple((int(lo), int(hi)) for lo, hi in zip(mins, maxs))  # type: ignore[return-value]
 
 
-def contact_rows(
+def cell_contact_rows(
     *,
     subject_id: str,
     target: RegionTarget,
@@ -91,6 +106,44 @@ def contact_rows(
     return rows
 
 
+def interface_rows(
+    *,
+    subject_id: str,
+    target: RegionTarget,
+    label_to_name: dict[int, str],
+    comparison_rows: list[dict[str, object]],
+    total_surface_area_mm2: float,
+    h_iso: float,
+    sigma_mm: float,
+    margin_mm: float,
+    include_background: bool,
+) -> list[dict[str, object]]:
+    rows: list[dict[str, object]] = []
+    for comparison_row in comparison_rows:
+        adjacent_label = int(comparison_row["adjacent_label"])
+        row = {
+            "subject_id": subject_id,
+            "target_label": int(target.primary_label),
+            "target_labels": ",".join(str(label) for label in target.labels),
+            "target_name": target.name,
+            "adjacent_label": adjacent_label,
+            "adjacent_name": label_to_name.get(adjacent_label, str(adjacent_label)),
+            "adjacent_is_background": adjacent_label == BACKGROUND_LABEL,
+            "contact_area_mm2": float(comparison_row["area_conforming_argmax_mm2"]),
+            "total_surface_area_mm2": float(total_surface_area_mm2),
+            "contact_ratio": float(comparison_row["ratio_conforming_argmax"]),
+            "num_patches": int(comparison_row["num_patches_conforming_argmax"]),
+            "h_iso": h_iso,
+            "sigma_mm": sigma_mm,
+            "margin_mm": float(margin_mm),
+            "neighbor_rule": "6-neighborhood",
+            "include_background": bool(include_background),
+        }
+        row.update(comparison_row)
+        rows.append(row)
+    return rows
+
+
 def missing_manifest_row(subject_id: str, target: RegionTarget) -> dict[str, object]:
     return {
         "SubjectID": subject_id,
@@ -98,6 +151,10 @@ def missing_manifest_row(subject_id: str, target: RegionTarget) -> dict[str, obj
         "TargetLabels": ",".join(str(label) for label in target.labels),
         "TargetName": target.name,
         "Status": "missing",
+        "InterfaceSurfaceFile": "",
+        "InterfaceAreaFile": "",
+        "InterfaceBoundaryEdgesFile": "",
+        "InterfaceBoundaryEdgesCsvFile": "",
         "SurfaceFile": "",
         "ContactAreaFile": "",
         "MetadataFile": "",
@@ -117,6 +174,8 @@ def metadata_payload(
     margin_mm: float,
     include_background: bool,
     write_membership_grid: bool,
+    write_cell_debug: bool,
+    interface_summary: dict[str, object],
 ) -> dict[str, object]:
     return {
         "subject_id": subject_id,
@@ -141,9 +200,14 @@ def metadata_payload(
         "candidate_neighbor_labels": surface_result.neighbor_labels,
         "candidate_labels": surface_result.candidate_labels,
         "surface_level": 0.5,
-        "surface_file": paths.surface.name,
-        "contact_area_file": paths.contact.name,
+        "interface_surface_file": paths.interface_surface.name,
+        "interface_area_file": paths.interface_area.name,
+        "interface_boundary_edges_csv_file": paths.interface_boundary_csv.name,
+        "interface_boundary_edges_vtp_file": paths.interface_boundary_vtp.name,
+        "membership_surface_file": paths.membership_surface.name if write_cell_debug else None,
+        "cell_contact_area_file": paths.cell_contact.name if write_cell_debug else None,
         "membership_grid_file": paths.membership_grid.name if write_membership_grid else None,
+        "interface_reconstruction": interface_summary,
         "cell_data": [
             "area_mm2",
             "adjacent_label",
@@ -167,6 +231,7 @@ def ok_manifest_row(
     include_background: bool,
     write_metadata: bool,
     write_membership_grid: bool,
+    write_cell_debug: bool,
 ) -> dict[str, object]:
     return {
         "SubjectID": subject_id,
@@ -184,8 +249,12 @@ def ok_manifest_row(
         "IsoShape": str(tuple(int(v) for v in surface_result.iso_shape)),
         "NumPoints": int(surface_result.polydata.GetNumberOfPoints()),
         "NumTriangles": int(surface_result.polydata.GetNumberOfCells()),
-        "SurfaceFile": paths.surface.name,
-        "ContactAreaFile": paths.contact.name,
+        "InterfaceSurfaceFile": paths.interface_surface.name,
+        "InterfaceAreaFile": paths.interface_area.name,
+        "InterfaceBoundaryEdgesFile": paths.interface_boundary_vtp.name,
+        "InterfaceBoundaryEdgesCsvFile": paths.interface_boundary_csv.name,
+        "SurfaceFile": paths.membership_surface.name if write_cell_debug else "",
+        "ContactAreaFile": paths.cell_contact.name if write_cell_debug else "",
         "MetadataFile": paths.metadata.name if write_metadata else "",
         "MembershipGridFile": paths.membership_grid.name if write_membership_grid else "",
     }
@@ -206,18 +275,9 @@ def write_region_target_outputs(
     include_background: bool,
     write_metadata: bool,
     write_membership_grid: bool,
+    write_cell_debug: bool,
 ) -> RegionOutputResult:
-    write_polydata_vtp(surface_result.polydata, paths.surface)
-    if write_membership_grid:
-        write_scalar_image_vti(
-            paths.membership_grid,
-            surface_result.p_target,
-            spacing=(h_iso, h_iso, h_iso),
-            origin=surface_result.iso_origin,
-            scalar_name="p_region",
-        )
-
-    rows = contact_rows(
+    cell_rows = cell_contact_rows(
         subject_id=subject_id,
         target=target,
         label_to_name=label_to_name,
@@ -227,7 +287,60 @@ def write_region_target_outputs(
         margin_mm=margin_mm,
         include_background=include_background,
     )
-    pd.DataFrame(rows).to_csv(paths.contact, index=False)
+    interface_probability = interface_vertex_probabilities_from_cache(
+        surface_result.surface_cache,
+        target_labels=target.labels,
+        include_background=include_background,
+    )
+    (
+        interface_polydata,
+        boundary_polydata,
+        interface_summary,
+        comparison_rows,
+        boundary_rows,
+    ) = reconstruct_conforming_argmax_patches_from_surface_probabilities(
+        vertices=surface_result.surface_cache.vertices,
+        faces=surface_result.surface_cache.faces,
+        face_area=surface_result.surface_cache.face_area,
+        label_ids_analysis=interface_probability.label_ids,
+        p_vertex_analysis=interface_probability.probabilities,
+        face_adjacent_label_raw=surface_result.surface_cache.face_adjacent_label_raw,
+        membership_surface_contact=cell_rows,
+        label_name_map=label_to_name,
+    )
+    interface_summary = {
+        **interface_summary,
+        "excluded_labels": interface_probability.excluded_labels,
+    }
+    rows = interface_rows(
+        subject_id=subject_id,
+        target=target,
+        label_to_name=label_to_name,
+        comparison_rows=comparison_rows,
+        total_surface_area_mm2=float(interface_summary["total_surface_area_conforming_argmax_mm2"]),
+        h_iso=h_iso,
+        sigma_mm=sigma_mm,
+        margin_mm=margin_mm,
+        include_background=include_background,
+    )
+
+    write_polydata_vtp(interface_polydata, paths.interface_surface)
+    write_polydata_vtp(boundary_polydata, paths.interface_boundary_vtp)
+    pd.DataFrame(boundary_rows).to_csv(paths.interface_boundary_csv, index=False)
+    pd.DataFrame(rows).to_csv(paths.interface_area, index=False)
+
+    if write_cell_debug:
+        write_polydata_vtp(surface_result.polydata, paths.membership_surface)
+    if write_membership_grid:
+        write_scalar_image_vti(
+            paths.membership_grid,
+            surface_result.p_target,
+            spacing=(h_iso, h_iso, h_iso),
+            origin=surface_result.iso_origin,
+            scalar_name="p_region",
+        )
+    if write_cell_debug:
+        pd.DataFrame(cell_rows).to_csv(paths.cell_contact, index=False)
 
     if write_metadata:
         with paths.metadata.open("w", encoding="utf-8") as f:
@@ -244,6 +357,8 @@ def write_region_target_outputs(
                     margin_mm=margin_mm,
                     include_background=include_background,
                     write_membership_grid=write_membership_grid,
+                    write_cell_debug=write_cell_debug,
+                    interface_summary=interface_summary,
                 ),
                 f,
                 ensure_ascii=False,
@@ -263,6 +378,12 @@ def write_region_target_outputs(
             include_background=include_background,
             write_metadata=write_metadata,
             write_membership_grid=write_membership_grid,
+            write_cell_debug=write_cell_debug,
         ),
-        contact_rows=rows,
+        interface_rows=rows,
+        cell_contact_rows=cell_rows,
     )
+
+
+# Backward-compatible alias for callers that imported the old helper directly.
+contact_rows = cell_contact_rows

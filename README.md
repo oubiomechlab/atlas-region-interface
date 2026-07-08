@@ -1,8 +1,8 @@
 # Atlas Region Interface
 
-Generic Python tools for reconstructing a smoothed surface from one
-or more labels in a multi-label NRRD file and summarizing adjacent-label
-interface information on that surface.
+Generic Python tools for reconstructing a smoothed target-region surface from
+one or more labels in a multi-label NRRD file, then splitting that surface into
+conforming adjacent-label interface patches.
 
 ## Requirements
 
@@ -87,8 +87,12 @@ Optional outputs:
   VTI image grid for visualization.
 - `--no-write-metadata`: skip per-target metadata JSON outputs.
 - `--no-write-manifest`: skip `manifest.csv`.
-- `--no-write-combined-contact`: skip the combined interface-area CSV
-  `contact_area.csv`; per-target CSV files are still written.
+- `--no-write-combined-interface`: skip the combined conforming interface-area
+  CSV `interface_area.csv`; per-target interface CSV files are still written.
+- `--write-cell-debug`: write centroid/cell-based debug outputs from the
+  intermediate membership surface, including `contact_area.csv`.
+- `--no-write-combined-contact`: deprecated debug option. When
+  `--write-cell-debug` is used, skip the combined cell-based `contact_area.csv`.
 
 General:
 
@@ -100,28 +104,42 @@ Outputs are written under:
 
 ```text
 output/<InputNrrdStem>/region_surface_membership/
-  region_<ID>_<Name>_surface.vtp
-  region_<ID>_<Name>_contact_area.csv
+  region_<ID>_<Name>_interface_surface.vtp
+  region_<ID>_<Name>_interface_area.csv
+  region_<ID>_<Name>_interface_boundary_edges.vtp
+  region_<ID>_<Name>_interface_boundary_edges.csv
   region_<ID>_<Name>_metadata.json
-  contact_area.csv
+  interface_area.csv
   manifest.csv
 ```
 
-Interface-area CSV files currently keep the existing contact_area filenames for compatibility.
+The main interface-area CSVs are computed from conforming surface patches.
+`contact_area_mm2` and `contact_ratio` therefore refer to the patch-partitioned
+interface area, not the intermediate centroid/cell label assigned to each
+original triangle.
 
-The surface VTP stores adjacent-region cell data:
+The interface VTP stores adjacent-region cell data:
 `area_mm2`, `adjacent_label`, `adjacent_name`, `adjacent_probability`, and
-`adjacent_probability_conditional`.
+`adjacent_probability_conditional`, along with parent-face provenance arrays.
 
-Debug/provenance outputs are written by default. Use `--no-write-metadata`,
-`--no-write-manifest`, or `--no-write-combined-contact` to suppress those files.
+With `--write-cell-debug`, additional intermediate outputs are written:
 
-## Conforming Interface Surfaces
+```text
+output/<InputNrrdStem>/region_surface_membership/
+  region_<ID>_<Name>_surface.vtp
+  region_<ID>_<Name>_contact_area.csv
+  contact_area.csv
+```
 
-The package also provides library functions for reconstructing label-partitioned
-surface patches from vertex-level adjacent-label probabilities. This is useful
-when a target surface should be split into conforming triangular patches by the
-dominant adjacent label:
+These debug files use centroid/cell-based adjacent-label assignment on the
+unsplit membership surface.
+
+## Python API
+
+The CLI covers the standard NRRD-to-interface workflow. For custom workflows,
+the lower-level conforming patch reconstruction function is also available when
+surface vertices, triangular faces, face areas, label IDs, and vertex-level
+adjacent-label probabilities are already prepared:
 
 ```python
 from atlas_region_interface.conforming_surface.reconstruction import (
@@ -129,7 +147,5 @@ from atlas_region_interface.conforming_surface.reconstruction import (
 )
 ```
 
-This lower-level API expects surface vertices, triangular faces, face areas,
-label IDs, and vertex-level label probabilities. It does not apply atlas-specific
-label policies; callers should prepare any merged or filtered label probability
-arrays before calling it.
+This API does not apply atlas-specific label policies. Prepare any merged,
+filtered, or normalized label probability arrays before calling it.

@@ -62,6 +62,8 @@ def reconstruct_nrrd_region_surfaces(
     write_membership_grid: bool = False,
     write_metadata: bool = True,
     write_manifest: bool = True,
+    write_combined_interface: bool = True,
+    write_cell_debug: bool = False,
     write_combined_contact: bool = True,
 ) -> pd.DataFrame:
     data, spacing, resolved_nrrd_path = load_nrrd_file(nrrd_path)
@@ -73,7 +75,8 @@ def reconstruct_nrrd_region_surfaces(
     subject_dir.mkdir(parents=True, exist_ok=True)
 
     rows: list[dict[str, object]] = []
-    all_contact_rows: list[dict[str, object]] = []
+    all_interface_rows: list[dict[str, object]] = []
+    all_cell_contact_rows: list[dict[str, object]] = []
     working_data_by_merge: dict[tuple[tuple[int, int], ...], np.ndarray] = {}
     for target in targets:
         surface_result = reconstruct_region_surface_from_labels(
@@ -107,16 +110,20 @@ def reconstruct_nrrd_region_surfaces(
             include_background=include_background,
             write_metadata=write_metadata,
             write_membership_grid=write_membership_grid,
+            write_cell_debug=write_cell_debug,
         )
-        all_contact_rows.extend(output.contact_rows)
+        all_interface_rows.extend(output.interface_rows)
+        all_cell_contact_rows.extend(output.cell_contact_rows)
         rows.append(output.manifest_row)
 
     manifest = pd.DataFrame(rows)
     manifest_path = subject_dir / "manifest.csv"
     if write_manifest:
         manifest.to_csv(manifest_path, index=False)
-    if write_combined_contact and all_contact_rows:
-        pd.DataFrame(all_contact_rows).to_csv(subject_dir / "contact_area.csv", index=False)
+    if write_combined_interface and all_interface_rows:
+        pd.DataFrame(all_interface_rows).to_csv(subject_dir / "interface_area.csv", index=False)
+    if write_cell_debug and write_combined_contact and all_cell_contact_rows:
+        pd.DataFrame(all_cell_contact_rows).to_csv(subject_dir / "contact_area.csv", index=False)
     print(f"{effective_subject_id}: reconstructed {len(manifest)} region rows")
     if write_manifest:
         print(f"{effective_subject_id}: wrote manifest -> {manifest_path}")
