@@ -115,3 +115,21 @@ The surface VTP stores adjacent-region cell data:
 
 Debug/provenance outputs are written by default. Use `--no-write-metadata`,
 `--no-write-manifest`, or `--no-write-combined-contact` to suppress those files.
+
+## Conforming Interface Surfaces
+
+The package also provides library functions for reconstructing label-partitioned
+surface patches from vertex-level adjacent-label probabilities. This is useful
+when a target surface should be split into conforming triangular patches by the
+dominant adjacent label:
+
+```python
+from atlas_region_interface.conforming_surface.reconstruction import (
+    reconstruct_conforming_argmax_patches_from_surface_probabilities,
+)
+```
+
+This lower-level API expects surface vertices, triangular faces, face areas,
+label IDs, and vertex-level label probabilities. It does not apply atlas-specific
+label policies; callers should prepare any merged or filtered label probability
+arrays before calling it.
