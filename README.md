@@ -42,6 +42,12 @@ For editable use from another uv-managed repository during development:
 uv add --editable ../atlas-region-interface
 ```
 
+Build the source distribution and wheel locally:
+
+```bash
+uv build
+```
+
 ## Basic Usage
 
 Run directly on a label NRRD from the locked environment:
@@ -154,16 +160,18 @@ output/<InputNrrdStem>/region_surface_membership/
 
 ## Python API
 
-The CLI covers the standard NRRD-to-interface workflow. For custom workflows,
-the lower-level conforming patch reconstruction function is also available when
-surface vertices, triangular faces, face areas, label IDs, and vertex-level
-adjacent-label probabilities are already prepared:
+The CLI covers the standard NRRD-to-interface workflow. The package exposes the
+target model, the NRRD workflow, and the lower-level conforming patch
+reconstruction function from its top-level API:
 
 ```python
-from atlas_region_interface.conforming_surface.reconstruction import (
+from atlas_region_interface import (
+    RegionTarget,
     reconstruct_conforming_argmax_patches_from_surface_probabilities,
+    reconstruct_nrrd_region_surfaces,
 )
 ```
 
-This API does not apply atlas-specific label policies. Prepare any merged,
-filtered, or normalized label probability arrays before calling it.
+The lower-level conforming reconstruction API does not apply atlas-specific
+label policies. Prepare any merged, filtered, or normalized label probability
+arrays before calling it.

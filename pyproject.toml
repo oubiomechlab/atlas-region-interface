@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "Reconstruct smoothed atlas-label region surfaces and quantify adjacent-region interface areas from label NRRD files."
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
   { name = "Tomohiro Otani" }
 ]
@@ -49,7 +51,11 @@ Issues = "https://github.com/oubiomechlab/atlas-region-interface/issues"
 [project.scripts]
 atlas-region-interface = "atlas_region_interface.reconstruct_region_surface:main"
 
+[tool.setuptools]
+package-dir = { "" = "src" }
+
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["atlas_region_interface*"]
 
 [tool.uv]
