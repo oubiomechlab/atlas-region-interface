@@ -31,6 +31,8 @@ classifiers = [
 dependencies = [
   "numpy",
   "pynrrd",
+  "scikit-image",
+  "scipy",
   "vtk",
 ]
 
@@ -49,6 +51,9 @@ atlas-region-interface = "atlas_region_interface.reconstruct_region_surface:main
 
 [tool.setuptools.packages.find]
 include = ["atlas_region_interface*"]
+
+[tool.uv]
+required-version = ">=0.12,<0.13"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

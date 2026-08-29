@@ -7,7 +7,8 @@ conforming adjacent-label interface patches.
 ## Requirements
 
 - Python >= 3.10
-- Runtime dependencies: `numpy`, `pynrrd`, `vtk`
+- uv >= 0.12, < 0.13 (recommended for a reproducible environment)
+- Runtime dependencies: `numpy`, `pynrrd`, `scikit-image`, `scipy`, `vtk`
 - Test dependency: `pytest`
 
 `vtk` is used for VTP/VTI mesh and image-grid output, and can be the largest
@@ -15,30 +16,38 @@ dependency to install.
 
 ## Installation
 
-Install runtime dependencies and the CLI:
+Create the project environment from the committed lockfile, including test
+dependencies:
 
 ```bash
-pip install -e .
+uv sync --locked --extra test
 ```
 
-For local development with test dependencies:
+Run the test suite in the locked environment:
 
 ```bash
-pip install -e .[test]
+uv run --locked --extra test pytest
 ```
 
-For use from another repository during development:
+The package remains installable with standard Python packaging tools when uv is
+not available:
 
 ```bash
-pip install -e ../atlas-region-interface
+python -m pip install -e ".[test]"
+```
+
+For editable use from another uv-managed repository during development:
+
+```bash
+uv add --editable ../atlas-region-interface
 ```
 
 ## Basic Usage
 
-Run directly on a label NRRD:
+Run directly on a label NRRD from the locked environment:
 
 ```bash
-atlas-region-interface \
+uv run --locked atlas-region-interface \
   --nrrd path/to/input_labels.nrrd \
   --target-label 101 \
   --target-label 103 \
