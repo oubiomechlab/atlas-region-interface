@@ -7,7 +7,8 @@ conforming adjacent-label interface patches.
 ## Requirements
 
 - Python >= 3.10
-- Runtime dependencies: `numpy`, `pynrrd`, `vtk`
+- uv >= 0.12, < 0.13 (recommended for a reproducible environment)
+- Runtime dependencies: `numpy`, `pynrrd`, `scikit-image`, `scipy`, `vtk`
 - Test dependency: `pytest`
 
 `vtk` is used for VTP/VTI mesh and image-grid output, and can be the largest
@@ -15,30 +16,44 @@ dependency to install.
 
 ## Installation
 
-Install runtime dependencies and the CLI:
+Create the project environment from the committed lockfile, including test
+dependencies:
 
 ```bash
-pip install -e .
+uv sync --locked --extra test
 ```
 
-For local development with test dependencies:
+Run the test suite in the locked environment:
 
 ```bash
-pip install -e .[test]
+uv run --locked --extra test pytest
 ```
 
-For use from another repository during development:
+The package remains installable with standard Python packaging tools when uv is
+not available:
 
 ```bash
-pip install -e ../atlas-region-interface
+python -m pip install -e ".[test]"
+```
+
+For editable use from another uv-managed repository during development:
+
+```bash
+uv add --editable ../atlas-region-interface
+```
+
+Build the source distribution and wheel locally:
+
+```bash
+uv build
 ```
 
 ## Basic Usage
 
-Run directly on a label NRRD:
+Run directly on a label NRRD from the locked environment:
 
 ```bash
-atlas-region-interface \
+uv run --locked atlas-region-interface \
   --nrrd path/to/input_labels.nrrd \
   --target-label 101 \
   --target-label 103 \
@@ -145,16 +160,18 @@ output/<InputNrrdStem>/region_surface_membership/
 
 ## Python API
 
-The CLI covers the standard NRRD-to-interface workflow. For custom workflows,
-the lower-level conforming patch reconstruction function is also available when
-surface vertices, triangular faces, face areas, label IDs, and vertex-level
-adjacent-label probabilities are already prepared:
+The CLI covers the standard NRRD-to-interface workflow. The package exposes the
+target model, the NRRD workflow, and the lower-level conforming patch
+reconstruction function from its top-level API:
 
 ```python
-from atlas_region_interface.conforming_surface.reconstruction import (
+from atlas_region_interface import (
+    RegionTarget,
     reconstruct_conforming_argmax_patches_from_surface_probabilities,
+    reconstruct_nrrd_region_surfaces,
 )
 ```
 
-This API does not apply atlas-specific label policies. Prepare any merged,
-filtered, or normalized label probability arrays before calling it.
+The lower-level conforming reconstruction API does not apply atlas-specific
+label policies. Prepare any merged, filtered, or normalized label probability
+arrays before calling it.
